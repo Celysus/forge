@@ -85,7 +85,7 @@ public abstract class SpellAbility extends CardTraitBase implements ISpellAbilit
         "ValidAfterStack", "WithoutManaCost", "XColor",
     };
     public static final String[] INTERNAL_PARAMS = {
-        "CloakUp", "CumulativeUpkeep", "DisguiseUp", "ManifestUp", "MorphUp", "Unlock",
+        "CloakUp", "CumulativeUpkeep", "DefensePositionUp", "DisguiseUp", "ManifestUp", "MorphUp", "Unlock",
     };
 
     private static int maxId = 0;
@@ -598,7 +598,7 @@ public abstract class SpellAbility extends CardTraitBase implements ISpellAbilit
     public boolean isLandAbility() { return false; }
 
     public boolean isTurnFaceUp() {
-        return isMorphUp() || isDisguiseUp() || isManifestUp() || isCloakUp();
+        return isMorphUp() || isDisguiseUp() || isDefensePositionUp() || isManifestUp() || isCloakUp();
     }
 
     public boolean isMorphUp() {
@@ -606,6 +606,9 @@ public abstract class SpellAbility extends CardTraitBase implements ISpellAbilit
     }
     public boolean isDisguiseUp() {
         return this.hasParam("DisguiseUp");
+    }
+    public boolean isDefensePositionUp() {
+        return this.hasParam("DefensePositionUp");
     }
 
     public boolean isCastFaceDown() {

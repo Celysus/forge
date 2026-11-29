@@ -78,8 +78,12 @@ public class CardFactoryUtil {
      *
      * @return a {@link forge.game.spellability.SpellAbility} object.
      */
+
     public static SpellAbility abilityCastFaceDown(final CardState cardState, final boolean intrinsic, String key) {
-        final Spell morphDown = new Spell(cardState.getCard(), new Cost(ManaCost.THREE, false)) {
+        return abilityCastFaceDown(cardState, intrinsic, key, ManaCost.THREE);
+    }
+    public static SpellAbility abilityCastFaceDown(final CardState cardState, final boolean intrinsic, String key, ManaCost downCost) {
+        final Spell morphDown = new Spell(cardState.getCard(), new Cost(downCost, false)) {
             private static final long serialVersionUID = -1438810964807867610L;
 
             @Override
@@ -2763,6 +2767,27 @@ public class CardFactoryUtil {
             newSA.setAlternativeCost(AlternativeCost.Dash);
             newSA.setIntrinsic(intrinsic);
             inst.addSpellAbility(newSA);
+        } else if (keyword.startsWith("DefensePosition") && inst instanceof KeywordWithCost withCost) {
+            // Cast face down as a 2/2 creature with defender for {1}
+            SpellAbility faceDown = abilityCastFaceDown(card, intrinsic, "Defense Position", ManaCost.ONE);
+            faceDown.setDescription("(You may cast this card face down as a 2/2 creature with Defender for {1}.)");
+            faceDown.putParam("FaceDownKeyword", "Defender");
+
+            // Turn face up at any time for the card's mana cost
+            SpellAbility fullCostUp = abilityTurnFaceUp(card, new Cost(card.getManaCost(), false),
+                    "DefensePositionUp", "Defense Position", "mana");
+            fullCostUp.setIntrinsic(intrinsic);
+
+            // Turn face up for the Defense Position cost, but only while blocking
+            SpellAbility defensePositionUp = abilityTurnFaceUp(card, withCost.getCost(),
+                    "DefensePositionUp", "Defense Position", "Defense Position");
+            defensePositionUp.setIntrinsic(intrinsic);
+            defensePositionUp.setDescription("(Turn this face up for its Defense Position cost if it's blocking.)");
+            defensePositionUp.getRestrictions().setIsPresent("Card.Self+faceDown+blocking");
+
+            inst.addSpellAbility(faceDown);
+            inst.addSpellAbility(fullCostUp);
+            inst.addSpellAbility(defensePositionUp);
         } else if (keyword.startsWith("Disguise") && inst instanceof KeywordWithCost withCost) {
             final String[] k = keyword.split(":");
             final String reduceCost = k.length > 2 ? k[2] : null;

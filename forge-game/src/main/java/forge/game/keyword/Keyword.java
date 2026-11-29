@@ -48,6 +48,7 @@ public enum Keyword {
     DAYBOUND("Daybound", SimpleKeyword.class, true, "If a player casts no spells during their own turn, it becomes night next turn."),
     DEATHTOUCH("Deathtouch", SimpleKeyword.class, true, "Any amount of damage this deals to a creature is enough to destroy it."),
     DECAYED("Decayed", SimpleKeyword.class, true, "This creature can't block. When it attacks, sacrifice it at end of combat."),
+    DEFENSEPOSITION("DefensePosition", KeywordWithCost.class, false, "You may cast this card face down as a 2/2 creature with Defender for {1}. Turn it face up any time for its mana cost or for its Defense Position cost if it's blocking."),
     DEFENDER("Defender", SimpleKeyword.class, true, "This creature can't attack."),
     DELVE("Delve", SimpleKeyword.class, true, "As an additional cost to cast this spell, you may exile any number of cards from your graveyard. Each card exiled this way reduces the cost to cast this spell by {1}."),
     DEMONSTRATE("Demonstrate", SimpleKeyword.class, false, "When you cast this spell, you may copy it. If you do, choose an opponent to also copy it. Players may choose new targets for their copies."),

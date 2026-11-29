@@ -189,6 +189,9 @@ public class SetStateEffect extends SpellAbilityEffect {
                 } else if (sa.isDisguiseUp()) {
                     String sb = p + " has undisguised " + gameCard.getDisplayName();
                     game.fireEvent(new GameEventAddLog(GameLogEntryType.STACK_RESOLVE, sb));
+                } else if (sa.isDefensePositionUp()) {
+                    String sb = p + " has turned " + gameCard.getDisplayName() + " face up from Defense Position";
+                    game.fireEvent(new GameEventAddLog(GameLogEntryType.STACK_RESOLVE, sb));
                 } else if (sa.isCloakUp()) {
                     String sb = p + " has uncloaked " + gameCard.getDisplayName();
                     game.fireEvent(new GameEventAddLog(GameLogEntryType.STACK_RESOLVE, sb));

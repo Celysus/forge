@@ -90,6 +90,8 @@ public class SpellAbilityProperty {
             return sa.isPowerUp();
         } else if (property.equals("MorphUp")) {
             return sa.isMorphUp();
+        } else if (property.equals("DefensePositionUp")) {
+            return sa.isDefensePositionUp();
         } else if (property.equals("ManifestUp")) {
             return sa.isManifestUp();
         } else if (property.equals("Teamwork")) {
