@@ -415,7 +415,17 @@ public class CostAdjustment {
         }
         Card toSac = toSacList.getFirst();
 
-        cost.decreaseGenericMana(toSac.getCMC());
+        // Check for EmergeCMC static ability override (e.g. "treat this creature's mana value as 6")
+        int emergeCMC = toSac.getCMC();
+        for (final StaticAbility stAb : toSac.getStaticAbilities()) {
+            if (stAb.hasParam("EmergeCMC")) {
+                try {
+                    emergeCMC = Integer.parseInt(stAb.getParam("EmergeCMC"));
+                } catch (NumberFormatException ignored) {}
+                break;
+            }
+        }
+        cost.decreaseGenericMana(emergeCMC);
 
         sa.setSacrificedAsEmerge(toSac);
         toSac.setUsedToPay(true); //stop it from interfering with mana input
