@@ -37,6 +37,7 @@ import forge.game.event.GameEventCardPlotted;
 import forge.game.keyword.*;
 import forge.game.player.Player;
 import forge.game.player.PlayerView;
+import forge.game.cost.Cost;
 import forge.game.replacement.ReplacementEffect;
 import forge.game.replacement.ReplacementHandler;
 import forge.game.replacement.ReplacementLayer;
@@ -4068,6 +4069,17 @@ public class CardFactoryUtil {
             String effect = "Mode$ Continuous | EffectZone$ All | Affected$ Card.Self | Secondary$ True | MayPlay$ True | MayPlayDontGrantZonePermissions$ True"
                 + " | MayPlayNotSorcerySpeed$ True | MayPlayWithFlash$ True | MayPlayText$ Sacrifice at the next cleanup step"
                 + " | AffectedZone$ Exile,Graveyard,Hand,Library,Stack | Description$ " + inst.getReminderText();
+            inst.addStaticAbility(StaticAbility.create(effect, state.getCard(), state, intrinsic));
+        } else if (keyword.startsWith("Fusion")) {
+            final String[] k = inst.getOriginal().split(":", 2);
+            final String costStr = k.length > 1 ? k[1] : "";
+
+            // A static ability is used (rather than setting mayPlay directly) so the
+            // card gets a real CardPlayOption host. Static abilities run in the
+            // command zone, which is where Fusion cards are placed at game start.
+            String effect = "Mode$ Continuous | EffectZone$ All | Affected$ Card.Self | AffectedZone$ Command"
+                    + " | MayPlay$ True | Fusion$ " + costStr
+                    + " | Description$ " + inst.getReminderText();
             inst.addStaticAbility(StaticAbility.create(effect, state.getCard(), state, intrinsic));
         }
     }

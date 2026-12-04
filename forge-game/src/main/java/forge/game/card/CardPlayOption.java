@@ -44,6 +44,9 @@ public final class CardPlayOption {
     }
 
     public boolean appliesTo(final Player player) {
+        if (players == null || players.isEmpty()) {
+            return true; // Empty/null players list means any player may play
+        }
         return players.contains(player);
     }
 

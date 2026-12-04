@@ -142,6 +142,7 @@ public final class StaticAbilityContinuous {
         String mayPlayAltManaCost = null;
         boolean mayPlayGrantZonePermissions = true;
         Integer mayPlayLimit = null;
+        List<String> mayPlayOrCosts = Lists.newArrayList();
 
         if (layer == StaticAbilityLayer.SETPT || layer == StaticAbilityLayer.CHARACTERISTIC) {
             if (params.containsKey("SetPower")) {
@@ -510,6 +511,13 @@ public final class StaticAbilityContinuous {
                 }
                 if (params.containsKey("MayPlayDontGrantZonePermissions")) {
                     mayPlayGrantZonePermissions = false;
+                }
+                // Fusion: a single alternate cost, e.g. "3 W:SacDiscard<2/Warrior>".
+                // SacDiscard<> becomes one SacOrDiscard<> cost part so the player
+                // makes a single choice (sacrifice and/or discard) per material.
+                if (params.containsKey("Fusion")) {
+                    mayPlayWithoutManaCost = false;
+                    mayPlayOrCosts.add(buildFusionCost(params.get("Fusion")));
                 }
             }
 
@@ -942,9 +950,19 @@ public final class StaticAbilityContinuous {
                 PlayerCollection mayPlayPlayers = params.containsKey("MayPlayPlayer") ?
                     AbilityUtils.getDefinedPlayers(affectedCard, params.get("MayPlayPlayer"), stAb) :
                     new PlayerCollection(controller);
-                affectedCard.setMayPlay(mayPlayPlayers, mayPlayWithoutManaCost,
-                        mayPlayAltCost != null ? new Cost(mayPlayAltCost, false, affectedCard.equals(hostCard)) : null, mayPlayWithFlash,
-                        mayPlayGrantZonePermissions, stAb);
+
+                // Fusion: set multiple CardPlayOption entries (one per OR cost)
+                if (!mayPlayOrCosts.isEmpty()) {
+                    for (String orCost : mayPlayOrCosts) {
+                        Cost altCost = new Cost(orCost, false, affectedCard.equals(hostCard));
+                        affectedCard.setMayPlay(mayPlayPlayers, false, altCost, mayPlayWithFlash,
+                                mayPlayGrantZonePermissions, stAb);
+                    }
+                } else {
+                    affectedCard.setMayPlay(mayPlayPlayers, mayPlayWithoutManaCost,
+                            mayPlayAltCost != null ? new Cost(mayPlayAltCost, false, affectedCard.equals(hostCard)) : null, mayPlayWithFlash,
+                            mayPlayGrantZonePermissions, stAb);
+                }
 
                 if (mayLookAt != null && mayLookAt.isEmpty()) {
                     mayLookAt.addAll(mayPlayPlayers);
@@ -954,9 +972,16 @@ public final class StaticAbilityContinuous {
                 if (stAb.hasParam("Affected") && stAb.getParam("Affected").equals("Card.Self") && affectedCard.isInZone(ZoneType.Graveyard)) {
                     for (final Player p : game.getPlayers()) {
                         if (p.hasKeyword("Shaman's Trance") && !mayPlayPlayers.contains(p)) {
-                            affectedCard.setMayPlay(new PlayerCollection(p), mayPlayWithoutManaCost,
-                                    mayPlayAltCost != null ? new Cost(mayPlayAltCost, false) : null,
-                                    mayPlayWithFlash, mayPlayGrantZonePermissions, stAb);
+                            if (!mayPlayOrCosts.isEmpty()) {
+                                for (String orCost : mayPlayOrCosts) {
+                                    Cost altCost = new Cost(orCost, false);
+                                    affectedCard.setMayPlay(new PlayerCollection(p), false, altCost, mayPlayWithFlash, mayPlayGrantZonePermissions, stAb);
+                                }
+                            } else {
+                                affectedCard.setMayPlay(new PlayerCollection(p), mayPlayWithoutManaCost,
+                                        mayPlayAltCost != null ? new Cost(mayPlayAltCost, false) : null,
+                                        mayPlayWithFlash, mayPlayGrantZonePermissions, stAb);
+                            }
                         }
                     }
                 }
@@ -1143,5 +1168,45 @@ public final class StaticAbilityContinuous {
 
         affectedCards.removeAll(stAb.getIgnoreEffectCards());
         return affectedCards;
+    }
+
+    /**
+     * Converts a Fusion keyword cost such as "3 W:SacDiscard<2/Warrior>" into a
+     * regular cost string with one {@code SacOrDiscard<>} part per material, e.g.
+     * "3 W SacOrDiscard<2/Warrior>". Costs without SacDiscard are returned as-is.
+     */
+    private static String buildFusionCost(final String fusionCost) {
+        final String cost = fusionCost.trim();
+        int marker = cost.indexOf("SacDiscard<");
+        if (marker < 0) {
+            marker = cost.indexOf("SacOrDiscard<");
+        }
+        if (marker < 0) {
+            return cost;
+        }
+
+        final int open = cost.indexOf('<', marker);
+        final int close = cost.indexOf('>', open);
+        if (open < 0 || close < 0) {
+            return cost;
+        }
+
+        String manaPart = cost.substring(0, marker).trim();
+        if (manaPart.endsWith(":")) {
+            manaPart = manaPart.substring(0, manaPart.length() - 1).trim();
+        }
+
+        final StringBuilder sb = new StringBuilder(manaPart);
+        for (String pair : TextUtil.split(cost.substring(open + 1, close), ',')) {
+            pair = pair.trim();
+            if (pair.isEmpty()) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append(' ');
+            }
+            sb.append("SacOrDiscard<").append(pair).append('>');
+        }
+        return sb.toString();
     }
 }

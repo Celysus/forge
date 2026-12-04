@@ -3183,6 +3183,26 @@ public class Player extends GameEntity implements Comparable<Player> {
         }
     }
 
+    /**
+     * Moves cards with the Fusion keyword from this player's sideboard to their
+     * command zone so they can be cast from outside the game with their Fusion cost.
+     */
+    public void moveFusionCardsToCommandZone() {
+        final CardCollection fusionCards = new CardCollection();
+        for (final Card c : getCardsIn(ZoneType.Sideboard)) {
+            if (c.hasKeyword(Keyword.FUSION)) {
+                fusionCards.add(c);
+            }
+        }
+        if (fusionCards.isEmpty()) {
+            return;
+        }
+        for (final Card c : fusionCards) {
+            game.getAction().moveToCommand(c, null);
+        }
+        updateZoneForView(getZone(ZoneType.Command));
+    }
+
     public void initCommanderColor(Card cmd) {
         if (cmd.getRules().getAddsWildCardColor()) {
             Player p = cmd.getController();

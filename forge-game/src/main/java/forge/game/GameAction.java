@@ -2392,6 +2392,8 @@ public class GameAction {
 
             // after the mulligans, which shuffle the hand away and redraw up to the maximum hand size
             for (final Player p1 : game.getPlayers()) {
+                // Fusion cards start outside the game (sideboard) and are cast from the command zone
+                p1.moveFusionCardsToCommandZone();
                 p1.runStartGameScripts();
             }
 

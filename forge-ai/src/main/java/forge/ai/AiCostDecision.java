@@ -530,6 +530,41 @@ public class AiCostDecision extends CostDecisionMakerBase {
     }
 
     @Override
+    public PaymentDecision visit(CostSacrificeOrDiscard cost) {
+        final int c = cost.getAbilityAmount(ability);
+        if (c == 0) {
+            return PaymentDecision.number(0);
+        }
+
+        final AiController aic = ((PlayerControllerAi)player.getController()).getAi();
+        final CardCollection chosen = new CardCollection();
+
+        // Prefer sacrificing matching permanents, then fill the rest by discarding.
+        final int sacrificeCount = Math.min(c, cost.getSacrificePool(ability, player, isEffect()).size());
+        if (sacrificeCount > 0) {
+            final CardCollectionView list = aic.chooseSacrificeType(cost.getSacrificeType(), ability, isEffect(), sacrificeCount, sacrificed);
+            if (list != null) {
+                chosen.addAll(list);
+                sacrificed.addAll(list);
+            }
+        }
+
+        if (chosen.size() < c) {
+            final int remaining = c - chosen.size();
+            final String discardType = cost.getDiscardType();
+            final String[] discardTypes = discardType == null ? new String[] { "Card" } : discardType.split(";");
+            final CardCollection discardedCards = aic.getCardsToDiscard(remaining, discardTypes, ability, discarded);
+            if (discardedCards == null || chosen.size() + discardedCards.size() < c) {
+                return null;
+            }
+            chosen.addAll(discardedCards);
+            discarded.addAll(discardedCards);
+        }
+
+        return chosen.isEmpty() ? null : PaymentDecision.card(chosen);
+    }
+
+    @Override
     public PaymentDecision visit(CostReturn cost) {
         if (cost.payCostFromSource())
             return PaymentDecision.card(source);

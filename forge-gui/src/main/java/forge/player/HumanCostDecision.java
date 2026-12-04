@@ -1360,6 +1360,29 @@ public class HumanCostDecision extends CostDecisionMakerBase {
     }
 
     @Override
+    public PaymentDecision visit(final CostSacrificeOrDiscard cost) {
+        final int c = cost.getAbilityAmount(ability);
+        if (c == 0) {
+            return PaymentDecision.number(0);
+        }
+
+        final CardCollection pool = cost.getCombinedPool(ability, player, isEffect());
+        if (pool.size() < c) {
+            return null;
+        }
+
+        final InputSelectCardsFromList inp = new InputSelectCardsFromList(controller, c, c, pool, ability);
+        inp.setMessage(cost.toString());
+        inp.setCancelAllowed(!mandatory);
+        inp.showAndWait();
+        if (inp.hasCancelled()) {
+            return null;
+        }
+
+        return PaymentDecision.card(inp.getSelected());
+    }
+
+    @Override
     public PaymentDecision visit(final CostTap cost) {
         // if (!canPay(ability, source, ability.getActivatingPlayer(),
         // payment.getCost()))

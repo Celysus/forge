@@ -339,6 +339,12 @@ public final class GameActionUtil {
         }
 
         for (CardPlayOption o : source.mayPlay(activator)) {
+            // Fusion alternate costs only apply from outside the game / the command zone,
+            // never from the hand (normal mana cost) or from the graveyard/library.
+            if (o.getAbility().hasParam("Fusion")
+                    && !source.isInZone(ZoneType.Command) && !source.isInZone(ZoneType.Sideboard)) {
+                continue;
+            }
             // do not appear if it can be cast with SorcerySpeed
             if (o.getAbility().hasParam("MayPlayNotSorcerySpeed") && activator.canCastSorcery()) {
                 continue;
@@ -383,7 +389,11 @@ public final class GameActionUtil {
             if (o.isWithFlash()) {
                 sar.setInstantSpeed(true);
             }
-            sar.setZone(null);
+            if (o.getAbility().hasParam("Fusion")) {
+                sar.setZone(source.getZone() == null ? null : source.getZone().getZoneType());
+            } else {
+                sar.setZone(null);
+            }
             newSA.setMayPlay(o);
 
             final StringBuilder sb = new StringBuilder(sa.getDescription());

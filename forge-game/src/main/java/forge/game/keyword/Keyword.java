@@ -215,6 +215,9 @@ public enum Keyword {
     MAYFLASHCOST("MayFlashCost", KeywordWithCost.class, false, "You may cast CARDNAME as though it had flash if you pay %s more to cast it."),
     MAYFLASHSAC("MayFlashSac", SimpleKeyword.class, false, "You may cast CARDNAME as though it had flash. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step."),
 
+    // cast from outside the game with OR alternative costs (sacrifice/discard)
+    FUSION("Fusion", KeywordWithCost.class, false, "You may cast this spell from outside the game or from your command zone for its Fusion cost by sacrificing or discarding the noted fusion material creatures."),
+
     ;
 
     protected final Class<? extends KeywordInstance<?>> type;

@@ -29,6 +29,7 @@ public interface ICostVisitor<T> {
     T visit(CostPutCardToLib cost);
     T visit(CostTap cost);
     T visit(CostSacrifice cost);
+    T visit(CostSacrificeOrDiscard cost);
     T visit(CostReturn cost);
     T visit(CostReveal cost);
     T visit(CostRevealChosen cost);
@@ -151,6 +152,10 @@ public interface ICostVisitor<T> {
         }
         @Override
         public T visit(CostSacrifice cost) {
+            return null;
+        }
+        @Override
+        public T visit(CostSacrificeOrDiscard cost) {
             return null;
         }
         @Override
