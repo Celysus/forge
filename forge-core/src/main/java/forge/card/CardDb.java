@@ -1298,6 +1298,15 @@ public final class CardDb implements ICardDatabase, IDeckGenPool {
         return bool;
     }
 
+    public boolean isAllCardName(final String name) {
+        if (name == null || name.isEmpty()) {
+            return false;
+        }
+        // all card names are valid (any card type, any rarity)
+        final ICardFace face = StaticData.instance().getCommonCards().getFaceByName(name);
+        return face != null;
+    }
+
     @Override
     public Collection<PaperCard> getAllCards() {
         return Collections.unmodifiableCollection(allCardsByRules.values());

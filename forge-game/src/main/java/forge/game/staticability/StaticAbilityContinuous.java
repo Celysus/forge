@@ -674,8 +674,11 @@ public final class StaticAbilityContinuous {
                     affectedCard.addChangedManaCost(manaCost, false, se.getTimestamp(), stAb.getId());
                 }
 
-                if (stAb.hasParam("AddNames")) { // currently only for AllNonLegendaryCreatureNames
-                    affectedCard.addChangedName(null, true, se.getTimestamp(), stAb.getId());
+                if (stAb.hasParam("AddNames")) {
+                    String addNamesValue = stAb.getParam("AddNames");
+                    boolean addNonLegendaryCreatureNames = "AllNonLegendaryCreatureNames".equals(addNamesValue);
+                    boolean addAllCardNames = "AllCardNames".equals(addNamesValue);
+                    affectedCard.addChangedName(null, addNonLegendaryCreatureNames, addAllCardNames, se.getTimestamp(), stAb.getId());
                 }
                 if (stAb.hasParam("SetName")) {
                     String newName = stAb.getParam("SetName");
@@ -683,7 +686,7 @@ public final class StaticAbilityContinuous {
                         newName = hostCard.getNamedCard();
                     }
                     if (!newName.isEmpty()) {
-                        affectedCard.addChangedName(newName, false, se.getTimestamp(), stAb.getId());
+                        affectedCard.addChangedName(newName, false, false, se.getTimestamp(), stAb.getId());
                     }
                 }
 

@@ -1011,13 +1011,25 @@ public class Card extends GameEntity implements Comparable<Card>, IHasSVars, ITr
         return result;
     }
 
+    public final boolean hasAllCardNames() {
+        boolean result = false;
+        for (CardChangedName change : this.changedCardNames.values()) {
+            if (change.isOverwrite()) {
+                result = false;
+            } else if (change.addAllCardNames()) {
+                result = true;
+            }
+        }
+        return result;
+    }
+
     @Override
     public final void setName(final String name0) {
         currentState.setName(name0);
     }
 
-    public void addChangedName(final String name0, boolean addNonLegendaryCreatureNames, long timestamp, long staticId) {
-        changedCardNames.put(timestamp, staticId, new CardChangedName(name0, addNonLegendaryCreatureNames));
+    public void addChangedName(final String name0, boolean addNonLegendaryCreatureNames, boolean addAllCardNames, long timestamp, long staticId) {
+        changedCardNames.put(timestamp, staticId, new CardChangedName(name0, addNonLegendaryCreatureNames, addAllCardNames));
         updateNameforView();
     }
 
@@ -1042,7 +1054,7 @@ public class Card extends GameEntity implements Comparable<Card>, IHasSVars, ITr
         currentState.getView().updateName(currentState);
     }
 
-    private record CardChangedName(String newName, boolean addNonLegendaryCreatureNames) {
+    private record CardChangedName(String newName, boolean addNonLegendaryCreatureNames, boolean addAllCardNames) {
         public boolean isOverwrite() {
             return newName != null;
         }
@@ -4678,7 +4690,7 @@ public class Card extends GameEntity implements Comparable<Card>, IHasSVars, ITr
         for (AppliedSticker s : nameStickers) {
             name = addStickerWord(name, s.getSticker().getWord(), s.getNamePosition());
         }
-        addChangedName(name, false, nameStickers.get(nameStickers.size() - 1).getTimestamp(), 0);
+        addChangedName(name, false, false, nameStickers.get(nameStickers.size() - 1).getTimestamp(), 0);
     }
 
     private static final Pattern NAME_BLANK = Pattern.compile("_{2,}");
@@ -5961,7 +5973,7 @@ public class Card extends GameEntity implements Comparable<Card>, IHasSVars, ITr
     }
 
     public final boolean hasNoName() {
-        return !hasNonLegendaryCreatureNames() && getName().isEmpty();
+        return !hasNonLegendaryCreatureNames() && !hasAllCardNames() && getName().isEmpty();
     }
 
     public final boolean sharesNameWith(final Card c1) {
@@ -6017,6 +6029,9 @@ public class Card extends GameEntity implements Comparable<Card>, IHasSVars, ITr
             // check if the name is from a face
             // in general token creatures does not have this
             return StaticData.instance().getCommonCards().isNonLegendaryCreatureName(name);
+        }
+        if (!shares && hasAllCardNames()) {
+            return StaticData.instance().getCommonCards().isAllCardName(name);
         }
         return shares;
     }
