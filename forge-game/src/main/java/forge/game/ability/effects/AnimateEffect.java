@@ -189,7 +189,7 @@ public class AnimateEffect extends AnimateEffectBase {
                     abilities, triggers, replacements, stAbs, timestamp, duration);
 
             if (sa.hasParam("Name")) {
-                gameCard.addChangedName(sa.getParam("Name"), false, timestamp, 0);
+                gameCard.addChangedName(sa.getParam("Name"), false, false, timestamp, 0);
             }
 
             // give sVars

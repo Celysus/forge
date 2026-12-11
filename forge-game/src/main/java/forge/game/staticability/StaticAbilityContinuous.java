@@ -650,7 +650,7 @@ public final class StaticAbilityContinuous {
                         // Volrath’s Shapeshifter has that card’s name, mana cost, color, types, abilities, power, and toughness.
 
                         // name
-                        affectedCard.addChangedName(state.getName(), false, se.getTimestamp(), stAb.getId());
+                        affectedCard.addChangedName(state.getName(), false, false, se.getTimestamp(), stAb.getId());
                         // Mana cost
                         affectedCard.addChangedManaCost(state.getManaCost(), false, se.getTimestamp(), stAb.getId());
                         // color

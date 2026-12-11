@@ -1307,6 +1307,18 @@ public final class CardDb implements ICardDatabase, IDeckGenPool {
         return face != null;
     }
 
+    public boolean hasNameContains(final String name) {
+        if (name == null || name.isEmpty()) {
+            return true;
+        }
+        for (final PaperCard c : allCardsByRules.values()) {
+            if (c.getName().contains(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public Collection<PaperCard> getAllCards() {
         return Collections.unmodifiableCollection(allCardsByRules.values());

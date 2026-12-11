@@ -1023,6 +1023,22 @@ public class Card extends GameEntity implements Comparable<Card>, IHasSVars, ITr
         return result;
     }
 
+    public final boolean hasNameContains(final String name) {
+        if (name == null || name.isEmpty()) {
+            return true;
+        }
+        // Direct name match
+        if (getName().contains(name)) {
+            return true;
+        }
+        // Cards with AllCardNames or AllNonLegendaryCreatureNames represent ALL
+        // such names, so they match any substring search
+        if (hasAllCardNames() || hasNonLegendaryCreatureNames()) {
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public final void setName(final String name0) {
         currentState.setName(name0);

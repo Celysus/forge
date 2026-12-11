@@ -67,6 +67,12 @@ public class CardProperty {
             if (!card.sharesNameWith(name)) {
                 return false;
             }
+        } else if (property.startsWith("nameContains")) {
+            String name = TextUtil.fastReplace(property.substring(12), ";", ",");
+            name = TextUtil.fastReplace(name, "_", " ");
+            if (!card.hasNameContains(name)) {
+                return false;
+            }
         } else if (property.equals("NamedCard")) {
             boolean found = false;
             for (String name : source.getNamedCards()) {
