@@ -188,6 +188,7 @@ public enum ApiType {
     SetInMotion (SetInMotionEffect.class),
     SetLife (LifeSetEffect.class),
     SetState (SetStateEffect.class),
+    SetStateAll (SetStateAllEffect.class),
     Shuffle (ShuffleEffect.class),
     SkipPhase (SkipPhaseEffect.class),
     SkipTurn (SkipTurnEffect.class),
