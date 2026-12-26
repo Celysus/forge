@@ -31,7 +31,7 @@ import forge.game.ability.ApiType;
 import forge.game.card.*;
 import forge.game.card.sticker.AppliedSticker;
 import forge.game.card.sticker.StickerKind;
-import forge.game.cost.Cost;
+import forge.game.cost.*;
 import forge.card.mana.ManaCost;
 import forge.game.keyword.Keyword;
 import forge.game.keyword.KeywordInterface;
@@ -518,6 +518,24 @@ public final class StaticAbilityContinuous {
                 if (params.containsKey("Fusion")) {
                     mayPlayWithoutManaCost = false;
                     mayPlayOrCosts.add(buildFusionCost(params.get("Fusion")));
+                }
+                // Ritual: alternate cost combining CostRitual + mana.
+                // The cost string is built as "Ritual<CMC/Type> <mana>" so that
+                // the Cost parser correctly separates the ritual part (CostRitual)
+                // and the mana part (CostPartMana). Example:
+                //   K:Ritual:4:W W → "Ritual<4/Creature> W W"
+                if (params.containsKey("Ritual")) {
+                    String ritualCMC = params.get("Ritual");
+                    String ritualMana = params.get("RitualMana");
+                    if (ritualMana != null && !ritualMana.trim().isEmpty()) {
+                        // Build cost string: "Ritual<CMC/Type> <mana>"
+                        // The Cost parser handles this correctly:
+                        //   splitBySpace → ["Ritual<CMC/Type>", "<mana tokens>", ...]
+                        //   parseCostPart("Ritual<...>") → CostRitual (added to costParts)
+                        //   parseCostPart("<mana>") → null → accumulated in manaParts
+                        String costStr = "Ritual<" + ritualCMC + "/Creature> " + ritualMana.trim();
+                        mayPlayOrCosts.add(costStr);
+                    }
                 }
             }
 

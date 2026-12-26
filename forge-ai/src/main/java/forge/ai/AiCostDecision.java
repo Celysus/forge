@@ -565,6 +565,98 @@ public class AiCostDecision extends CostDecisionMakerBase {
     }
 
     @Override
+    public PaymentDecision visit(CostRitual cost) {
+        final int threshold = cost.getRitualCMC(ability);
+
+        final CardCollection pool = new CardCollection();
+        for (Card c : cost.getCreaturePool(ability, player)) {
+            if (sacrificed.contains(c) || discarded.contains(c)) {
+                continue;
+            }
+            if (c.isInZone(ZoneType.Hand) && !c.canBeDiscardedBy(ability, isEffect())) {
+                continue;
+            }
+            pool.add(c);
+        }
+        if (pool.isEmpty()) {
+            return null;
+        }
+
+        if (threshold <= 0) {
+            final Card chosen = ComputerUtilCard.getWorstAI(pool);
+            if (chosen == null) {
+                return null;
+            }
+            if (chosen.isInZone(ZoneType.Battlefield)) {
+                sacrificed.add(chosen);
+            } else {
+                discarded.add(chosen);
+            }
+            return PaymentDecision.card(chosen);
+        }
+
+        // Pick the least valuable combination of creatures whose total mana value reaches the threshold.
+        // A 0/1 knapsack over the capped threshold keeps the AI from giving up a single large creature
+        // when several cheaper ones would do, or vice versa.
+        final int[] bestScore = new int[threshold + 1];
+        Arrays.fill(bestScore, Integer.MAX_VALUE);
+        @SuppressWarnings("unchecked")
+        final List<Card>[] bestCards = new List[threshold + 1];
+        bestScore[0] = 0;
+        bestCards[0] = new ArrayList<>();
+
+        for (Card c : pool) {
+            final int cmc = c.getCMC();
+            if (cmc <= 0) {
+                continue;
+            }
+            final int score = ritualPaymentScore(c);
+            for (int t = threshold - 1; t >= 0; t--) {
+                if (bestCards[t] == null) {
+                    continue;
+                }
+                final int nt = Math.min(threshold, t + cmc);
+                if (nt == t) {
+                    continue;
+                }
+                final int newScore = bestScore[t] + score;
+                if (newScore < bestScore[nt]) {
+                    bestScore[nt] = newScore;
+                    final List<Card> chosen = new ArrayList<>(bestCards[t]);
+                    chosen.add(c);
+                    bestCards[nt] = chosen;
+                }
+            }
+        }
+
+        if (bestCards[threshold] == null) {
+            return null;
+        }
+
+        final CardCollection chosen = new CardCollection(bestCards[threshold]);
+        for (Card c : chosen) {
+            if (c.isInZone(ZoneType.Battlefield)) {
+                sacrificed.add(c);
+            } else {
+                discarded.add(c);
+            }
+        }
+        return PaymentDecision.card(chosen);
+    }
+
+    private int ritualPaymentScore(Card c) {
+        int score = Math.max(1, ComputerUtilCard.evaluateCreature(c));
+        if (c.isInZone(ZoneType.Battlefield)) {
+            // Prefer discarding from hand over sacrificing a creature already on the battlefield.
+            score += 20;
+        }
+        if (c.hasSVar("DoNotDiscardIfAble") || c.hasSVar("IsReanimatorCard")) {
+            score += 1000;
+        }
+        return score;
+    }
+
+    @Override
     public PaymentDecision visit(CostReturn cost) {
         if (cost.payCostFromSource())
             return PaymentDecision.card(source);

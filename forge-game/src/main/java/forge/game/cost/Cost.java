@@ -438,6 +438,13 @@ public class Cost implements Serializable {
             return new CostSacrificeOrDiscard(splitStr[0], type, description);
         }
 
+        if (parse.startsWith("Ritual<")) {
+            final String[] splitStr = abCostParse(parse, 3);
+            final String type = splitStr.length > 1 ? splitStr[1] : "Creature";
+            final String description = splitStr.length > 2 ? splitStr[2] : null;
+            return new CostRitual(splitStr[0], type, description);
+        }
+
         if (parse.startsWith("RemoveAnyCounter<")) {
             final String[] splitStr = abCostParse(parse, 4);
             final String description = splitStr.length > 3 ? splitStr[3] : null;

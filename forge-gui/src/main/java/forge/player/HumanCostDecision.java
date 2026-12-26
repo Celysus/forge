@@ -1531,6 +1531,53 @@ public class HumanCostDecision extends CostDecisionMakerBase {
     }
 
     @Override
+    public PaymentDecision visit(final CostRitual cost) {
+        CostRitual ritual = cost;
+        int ritualCMC = ritual.getRitualCMC(ability);
+        if (ritualCMC <= 0) {
+            ritualCMC = 4; // default fallback
+        }
+
+        // Get combined creature pool from battlefield + hand
+        CardCollectionView pool = new CardCollection(ritual.getCreaturePool(ability, player));
+
+        if (pool.isEmpty()) {
+            return null;
+        }
+
+        // Check if threshold can be met
+        if (!ritual.canPay(ability, player, isEffect())) {
+            return null;
+        }
+
+        // Prompt player to select creatures from battlefield and/or hand
+        final InputSelectCardsFromList inp = new InputSelectCardsFromList(controller, 1, pool.size(), pool, ability);
+        inp.setMessage("Select creatures with total mana value " + ritualCMC + " or more to sacrifice and/or discard");
+        inp.setCancelAllowed(true);
+        inp.showAndWait();
+        if (inp.hasCancelled()) {
+            return null;
+        }
+
+        // Validate selected creatures meet CMC threshold
+        CardCollectionView selected = new CardCollection(inp.getSelected());
+        int selectedCMC = 0;
+        for (Card c : selected) {
+            selectedCMC += c.getCMC();
+        }
+
+        if (selectedCMC < ritualCMC) {
+            controller.getGui().message(
+                "Selected creatures have total mana value " + selectedCMC + ", which is less than the required " + ritualCMC + ".",
+                "Invalid Cost Payment"
+            );
+            return null;
+        }
+
+        return PaymentDecision.card(selected);
+    }
+
+    @Override
     public boolean paysRightAfterDecision() {
         return true;
     }

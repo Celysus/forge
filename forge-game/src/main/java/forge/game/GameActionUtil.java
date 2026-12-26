@@ -31,8 +31,7 @@ import forge.game.ability.SpellAbilityEffect;
 import forge.game.ability.effects.DetachedCardEffect;
 import forge.game.card.*;
 import forge.game.card.CardPlayOption.PayManaCost;
-import forge.game.cost.Cost;
-import forge.game.cost.CostPayment;
+import forge.game.cost.*;
 import forge.game.keyword.Keyword;
 import forge.game.keyword.KeywordInterface;
 import forge.game.player.Player;
@@ -344,6 +343,28 @@ public final class GameActionUtil {
             if (o.getAbility().hasParam("Fusion")
                     && !source.isInZone(ZoneType.Command) && !source.isInZone(ZoneType.Sideboard)) {
                 continue;
+            }
+            // Ritual alternate costs only apply from hand (not from command zone or anywhere else).
+            // Also verify the player has creatures whose CMC total meets the threshold.
+            if (o.getAltManaCost() != null) {
+                boolean hasRitual = o.getAltManaCost().getCostParts().stream()
+                        .anyMatch(p -> p instanceof CostRitual);
+                if (hasRitual && !source.isInZone(ZoneType.Hand)) {
+                    continue;
+                }
+                if (hasRitual) {
+                    // Verify ritual threshold can be met
+                    boolean canPayRitual = false;
+                    for (CostPart cp : o.getAltManaCost().getCostParts()) {
+                        if (cp instanceof CostRitual ritual) {
+                            canPayRitual = ritual.canPay(sa, activator, false);
+                            break;
+                        }
+                    }
+                    if (!canPayRitual) {
+                        continue;
+                    }
+                }
             }
             // do not appear if it can be cast with SorcerySpeed
             if (o.getAbility().hasParam("MayPlayNotSorcerySpeed") && activator.canCastSorcery()) {

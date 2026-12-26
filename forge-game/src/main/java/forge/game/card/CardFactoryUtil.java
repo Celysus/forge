@@ -4081,6 +4081,21 @@ public class CardFactoryUtil {
                     + " | MayPlay$ True | Fusion$ " + costStr
                     + " | Description$ " + inst.getReminderText();
             inst.addStaticAbility(StaticAbility.create(effect, state.getCard(), state, intrinsic));
+        } else if (keyword.startsWith("Ritual")) {
+            // K:Ritual:4:W W
+            final String[] k = inst.getOriginal().split(":", 3);
+            final String ritualCMC = k.length > 1 ? k[1] : "1";
+            final String ritualMana = k.length > 2 ? k[2] : "";
+
+            // A continuous static ability grants the ritual alternative cost.
+            // It only applies when the card is in Hand (unlike Fusion which is
+            // from command zone). The Ritual param is parsed by
+            // StaticAbilityContinuous to build the CardPlayOption with the
+            // combined mana + CostRitual cost.
+            String effect = "Mode$ Continuous | EffectZone$ All | Affected$ Card.Self | AffectedZone$ Hand"
+                    + " | MayPlay$ True | Ritual$ " + ritualCMC + " | RitualMana$ " + ritualMana
+                    + " | Description$ Ritual (" + inst.getReminderText().replace("CARDNAME", "") + ")";
+            inst.addStaticAbility(StaticAbility.create(effect, state.getCard(), state, intrinsic));
         }
     }
 
