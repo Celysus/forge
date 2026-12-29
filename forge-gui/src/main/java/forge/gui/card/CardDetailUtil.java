@@ -412,6 +412,9 @@ public class CardDetailUtil {
             final List < String > draftActions = card.getDraftAction();
             final int size = draftActions.size();
             for (int i = 0; i < size; i++) {
+                if (draftActions.get(i).startsWith("AddToDraftPool<")) {
+                    continue;
+                }
                 area.append("\n").append(TextUtil.fastReplace(draftActions.get(i), "CARDNAME", card.getName()));
             }
         }

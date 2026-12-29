@@ -15,6 +15,8 @@ import forge.model.FModel;
 import forge.util.TextUtil;
 
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class LimitedPlayer {
@@ -54,6 +56,8 @@ public class LimitedPlayer {
     private static final int SmugglerCaptainActive = 1 << 18;
 
     private int playerFlags = 0;
+
+    private static final Pattern ADD_TO_DRAFT_POOL = Pattern.compile("AddToDraftPool<([^>]+)>");
 
     private final List<PaperCard> faceUp = Lists.newArrayList();
     private final List<PaperCard> revealed = Lists.newArrayList();
@@ -288,6 +292,36 @@ public class LimitedPlayer {
         Iterable<String> draftActions = bestPick.getRules().getMainPart().getDraftActions();
         if (draftActions == null || !draftActions.iterator().hasNext()) {
             return passPack;
+        }
+
+        // Generic draft pool additions: AddToDraftPool<count/CARDNAME or card name>
+        List<String> addedToPool = Lists.newArrayList();
+        for (String action : draftActions) {
+            Matcher matcher = ADD_TO_DRAFT_POOL.matcher(action);
+            while (matcher.find()) {
+                String[] spec = matcher.group(1).split("/", 2);
+                if (spec.length != 2) {
+                    continue;
+                }
+                final int count;
+                try {
+                    count = Integer.parseInt(spec[0]);
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+                if (count <= 0) {
+                    continue;
+                }
+                String cardName = spec[1].equals("CARDNAME") ? bestPick.getName() : spec[1];
+                PaperCard extraCard = FModel.getMagicDb().getCommonCards().getCard(cardName);
+                if (extraCard != null) {
+                    pool.add(extraCard, count);
+                    addedToPool.add(count + "x " + cardName);
+                }
+            }
+        }
+        if (!addedToPool.isEmpty()) {
+            addLog(name() + " added " + String.join(", ", addedToPool) + " to their draft pool.");
         }
 
         // Draft Actions
