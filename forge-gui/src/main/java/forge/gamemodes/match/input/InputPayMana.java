@@ -456,6 +456,12 @@ public abstract class InputPayMana extends InputSyncronizedBase {
             return;
         }
         final ManaCostBeingPaid costCopy = new ManaCostBeingPaid(manaCost);
+        // Test payments clear Offering/Emerge choices on the spell ability, so preserve
+        // the real choices around the test used to enable the Auto button.
+        final Card offering = saPaidFor.getSacrificedAsOffering();
+        final Card emerge = saPaidFor.getSacrificedAsEmerge();
+        final boolean offeringUsedToPay = offering != null && offering.isUsedToPay();
+        final boolean emergeUsedToPay = emerge != null && emerge.isUsedToPay();
         Evaluator<CardCollection> proc = new Evaluator<>() {
             @Override
             public CardCollection evaluate() {
@@ -463,6 +469,14 @@ public abstract class InputPayMana extends InputSyncronizedBase {
             }
         };
         runAsAi(proc);
+        if (offering != null) {
+            saPaidFor.setSacrificedAsOffering(offering);
+            offering.setUsedToPay(offeringUsedToPay);
+        }
+        if (emerge != null) {
+            saPaidFor.setSacrificedAsEmerge(emerge);
+            emerge.setUsedToPay(emergeUsedToPay);
+        }
         autoPayManaSources = proc.getResult();
         autoPayManaSourcesKnown = true;
     }

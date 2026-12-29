@@ -175,7 +175,7 @@ public class SetStateEffect extends SpellAbilityEffect {
             } else {
                 hasTransformed = gameCard.changeCardState(mode, sa.getParam("NewState"), sa);
                 if (hasTransformed && (sa.hasParam("FaceDownPower") || sa.hasParam("FaceDownToughness")
-                        || sa.hasParam("FaceDownSetType"))) {
+                        || sa.hasParam("FaceDownSetType") || sa.hasParam("FaceDownKeyword"))) {
                     CardFactoryUtil.setFaceDownState(gameCard, sa);
                 }
             }

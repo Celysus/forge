@@ -2839,7 +2839,9 @@ public class CardFactoryUtil {
             final SpellAbility sa = card.getFirstSpellAbilityWithFallback();
             final SpellAbility newSA = sa.copyWithDefinedCost(emerge.getCost());
 
-            newSA.getRestrictions().setIsPresent(emerge.getValidType() + ".YouCtrl+CanBeSacrificedBy");
+            final String validType = emerge.getValidType();
+            final String restrictor = validType.contains(".") ? "+YouCtrl+CanBeSacrificedBy" : ".YouCtrl+CanBeSacrificedBy";
+            newSA.getRestrictions().setIsPresent(validType + restrictor);
             newSA.putParam("Secondary", "True");
             newSA.setAlternativeCost(AlternativeCost.Emerge);
 
@@ -4202,7 +4204,7 @@ public class CardFactoryUtil {
         }
         if (sa.hasParam("FaceDownKeyword")) {
             faceDown.setIntrinsicKeywords(Lists.newArrayList(), false);
-            faceDown.addIntrinsicKeywords(Arrays.asList(sa.getParam("FaceDownKeyword").split(" & ")));
+            c.addIntrinsicKeywords(Arrays.asList(sa.getParam("FaceDownKeyword").split(" & ")));
         }
 
         if (sa.hasParam("FaceDownPower") || sa.hasParam("FaceDownToughness")

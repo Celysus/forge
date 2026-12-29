@@ -1,5 +1,10 @@
 package forge.game.ability.effects;
 
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
 import forge.card.CardStateName;
 import forge.game.Game;
 import forge.game.GameLogEntryType;
@@ -47,6 +52,37 @@ public class SetStateAllEffect extends SpellAbilityEffect {
             return;
         }
 
+        final boolean revealFirst = sa.hasParam("RevealFirst");
+        final String validNewFace = sa.getParam("ValidNewFace");
+        final Set<Card> invalidNewFaceCards = new HashSet<>();
+        if (revealFirst) {
+            final Map<Player, CardCollection> revealByOwner = new LinkedHashMap<>();
+            for (final Card gameCard : cardsToProcess) {
+                // Check if still in game
+                Card gameCardState = game.getCardState(gameCard, null);
+                if (gameCardState == null || !gameCard.equalsWithGameTimestamp(gameCardState)) {
+                    continue;
+                }
+
+                // Only battlefield cards can transform (except TurnFaceUp/Down, Specialize, Unspecialize)
+                if (!"TurnFaceUp".equals(mode) && !"TurnFaceDown".equals(mode)
+                        && !"Unspecialize".equals(mode) && !"Specialize".equals(mode)
+                        && !gameCard.isInPlay() && !sa.hasParam("ETB")) {
+                    continue;
+                }
+
+                Card lki = CardCopyService.getLKICopy(gameCard);
+                lki.forceTurnFaceUp();
+                revealByOwner.computeIfAbsent(lki.getOwner(), k -> new CardCollection()).add(lki);
+                if (validNewFace != null && !lki.isValid(validNewFace.split(","), p, host, sa)) {
+                    invalidNewFaceCards.add(gameCard);
+                }
+            }
+            for (Map.Entry<Player, CardCollection> entry : revealByOwner.entrySet()) {
+                game.getAction().reveal(entry.getValue(), entry.getKey(), true, Localizer.getInstance().getMessage("lblRevealFaceDownCards"));
+            }
+        }
+
         for (final Card gameCard : cardsToProcess) {
             // Check if still in game
             Card gameCardState = game.getCardState(gameCard, null);
@@ -61,13 +97,8 @@ public class SetStateAllEffect extends SpellAbilityEffect {
                 continue;
             }
 
-            if (sa.hasParam("RevealFirst")) {
-                Card lki = CardCopyService.getLKICopy(gameCard);
-                lki.forceTurnFaceUp();
-                game.getAction().reveal(new CardCollection(lki), lki.getOwner(), true, Localizer.getInstance().getMessage("lblRevealFaceDownCards"));
-                if (sa.hasParam("ValidNewFace") && !lki.isValid(sa.getParam("ValidNewFace").split(","), p, host, sa)) {
-                    continue;
-                }
+            if (revealFirst && invalidNewFaceCards.contains(gameCard)) {
+                continue;
             }
 
             // facedown non-Permanent can't turn faceup
@@ -114,7 +145,7 @@ public class SetStateAllEffect extends SpellAbilityEffect {
             } else {
                 hasTransformed = gameCard.changeCardState(mode, sa.getParam("NewState"), sa);
                 if (hasTransformed && (sa.hasParam("FaceDownPower") || sa.hasParam("FaceDownToughness")
-                        || sa.hasParam("FaceDownSetType"))) {
+                        || sa.hasParam("FaceDownSetType") || sa.hasParam("FaceDownKeyword"))) {
                     CardFactoryUtil.setFaceDownState(gameCard, sa);
                 }
             }
