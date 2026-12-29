@@ -37,6 +37,7 @@ public class CostPutCardToLib extends CostPartWithList {
     // PutCardToLibFromHand<Num/LibPos/Type{/TypeDescription}>
     // PutCardToLibFromSameGrave<Num/LibPos/Type{/TypeDescription}>
     // PutCardToLibFromGrave<Num/LibPos/Type{/TypeDescription}>
+    // ShuffleIntoLibFromExile<Num/Type{/TypeDescription}>
 
     /**
      * Serializables need a version ID.
@@ -44,6 +45,7 @@ public class CostPutCardToLib extends CostPartWithList {
     private static final long serialVersionUID = 1L;
     public final ZoneType from;
     public final boolean sameZone;
+    private final boolean shuffle;
     private String libPosition = "0";
 
     public final ZoneType getFrom() {
@@ -58,15 +60,24 @@ public class CostPutCardToLib extends CostPartWithList {
         return sameZone;
     }
 
+    public final boolean isShuffle() {
+        return shuffle;
+    }
+
     public CostPutCardToLib(final String amount, final String libpos, final String type, final String description, final ZoneType from) {
-        this(amount, libpos, type, description, from, false);
+        this(amount, libpos, type, description, from, false, false);
     }
     
     public CostPutCardToLib(final String amount, final String libpos, final String type, final String description, final ZoneType from0, final boolean sameZone0) {
+        this(amount, libpos, type, description, from0, sameZone0, false);
+    }
+
+    public CostPutCardToLib(final String amount, final String libpos, final String type, final String description, final ZoneType from0, final boolean sameZone0, final boolean shuffle0) {
         super(amount, type, description);
         from = from0 == null ? ZoneType.Hand : from0;
         libPosition = libpos;
         sameZone = sameZone0;
+        shuffle = shuffle0;
     }
 
     @Override
@@ -74,11 +85,22 @@ public class CostPutCardToLib extends CostPartWithList {
 
     @Override
     public final String toString() {
-        final StringBuilder sb = new StringBuilder();
         final Integer i = convertAmount();
+        final String desc = getTypeDescription() == null ? getType() : getTypeDescription();
+        if (shuffle) {
+            final StringBuilder sb = new StringBuilder("Shuffle ");
+            if (this.payCostFromSource()) {
+                sb.append(this.getType());
+            } else {
+                sb.append(Cost.convertAmountTypeToWords(i, getAmount(), desc));
+            }
+            sb.append(" from exile into your library");
+            return sb.toString();
+        }
+
+        final StringBuilder sb = new StringBuilder();
         sb.append("Put ");
         
-        final String desc = getTypeDescription() == null ? getType() : getTypeDescription();
         if (this.payCostFromSource()) {
             sb.append(this.getType());
         } else {
@@ -162,7 +184,11 @@ public class CostPutCardToLib extends CostPartWithList {
     protected Card doPayment(Player payer, SpellAbility ability, Card targetCard, final boolean effect) {
         Map<AbilityKey, Object> moveParams = AbilityKey.newMap();
         AbilityKey.addCardZoneTableParams(moveParams, table);
-        return targetCard.getGame().getAction().moveToLibrary(targetCard, Integer.parseInt(getLibPos()), null, moveParams);
+        Card moved = targetCard.getGame().getAction().moveToLibrary(targetCard, Integer.parseInt(getLibPos()), null, moveParams);
+        if (shuffle) {
+            payer.shuffle(ability);
+        }
+        return moved;
     }
 
     public <T> T accept(ICostVisitor<T> visitor) {
